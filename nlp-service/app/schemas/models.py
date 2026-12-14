@@ -16,7 +16,7 @@ class MatchRequest(BaseModel):
     resume_text: str = ""
     resume_skills: list[str] = Field(default_factory=list)
     job_text: str = ""
-    job_skills: list[str] = Field(default_factory=list) 
+    job_skills: list[str] = Field(default_factory=list)
 
 
 class MatchResponse(BaseModel):
