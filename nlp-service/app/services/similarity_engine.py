@@ -3,6 +3,8 @@ import logging
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from app.services.skill_normalizer import normalize_skill
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -69,11 +71,27 @@ def compute_match(
 
     Returns: (match_score, matched_skills, missing_skills)
     """
-    resume_skills_lower = {s.lower(): s for s in (resume_skills or [])}
+    # resume_skills_lower = {s.lower(): s for s in (resume_skills or [])}
+    # job_skills_clean = job_skills or []
+
+    # matched_skills = [s for s in job_skills_clean if s.lower() in resume_skills_lower]
+    # missing_skills = [s for s in job_skills_clean if s.lower() not in resume_skills_lower]
+    
+    resume_normalized = {
+        normalize_skill(s) for s in (resume_skills or [])
+    }
+
     job_skills_clean = job_skills or []
 
-    matched_skills = [s for s in job_skills_clean if s.lower() in resume_skills_lower]
-    missing_skills = [s for s in job_skills_clean if s.lower() not in resume_skills_lower]
+    matched_skills = [
+        s for s in job_skills_clean
+        if normalize_skill(s) in resume_normalized
+    ]
+
+    missing_skills = [
+        s for s in job_skills_clean
+        if normalize_skill(s) not in resume_normalized
+    ]
 
     tfidf_score = _tfidf_cosine_score(resume_text, job_text)
     overlap_score = _skill_overlap_score(len(matched_skills), len(job_skills_clean))

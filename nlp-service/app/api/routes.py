@@ -12,7 +12,7 @@ from app.schemas.models import (
 from app.services.pdf_extractor import PdfExtractionError, extract_text_from_pdf
 from app.services.similarity_engine import compute_match
 from app.services.skill_extractor import skill_extractor
-
+    
 logger = logging.getLogger(__name__)
 
 router = APIRouter()

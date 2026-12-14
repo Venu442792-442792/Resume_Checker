@@ -6,7 +6,7 @@ spring:
     name: ai-resume-screening-backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/resume_screening
+    url: jdbc:postgresql://localhost:5432/resume_screening_demo
     username: postgres
     password: 4427
     driver-class-name: org.postgresql.Driver

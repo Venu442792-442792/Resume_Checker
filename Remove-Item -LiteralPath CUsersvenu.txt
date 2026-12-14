@@ -1,0 +1,3 @@
+nvidia-smi
+
+nvidia-smi --query-gpu=pstate,power.draw,temperature.gpu,utilization.gpu,clocks.gr,clocks.mem --format=csv
