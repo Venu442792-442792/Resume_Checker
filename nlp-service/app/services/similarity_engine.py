@@ -3,9 +3,8 @@ import logging
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from app.services.skill_normalizer import normalize_skill
-
 from app.core.config import settings
+from app.services.skill_normalizer import canonicalize, skill_key, split_skill_list
 
 logger = logging.getLogger(__name__)
 
@@ -71,27 +70,25 @@ def compute_match(
 
     Returns: (match_score, matched_skills, missing_skills)
     """
-    # resume_skills_lower = {s.lower(): s for s in (resume_skills or [])}
-    # job_skills_clean = job_skills or []
+    # 1) Flatten whatever the backend sent ("Java, React" as ONE string -> two
+    #    skills), then 2) compare by normalized key so spelling/spacing/case/
+    #    aliases ("React.js", "REST API", "Postgres", "ML") never cause a miss.
+    resume_skills_clean = split_skill_list(resume_skills)
+    job_skills_clean = split_skill_list(job_skills)
 
-    # matched_skills = [s for s in job_skills_clean if s.lower() in resume_skills_lower]
-    # missing_skills = [s for s in job_skills_clean if s.lower() not in resume_skills_lower]
-    
-    resume_normalized = {
-        normalize_skill(s) for s in (resume_skills or [])
-    }
+    resume_keys = {skill_key(canonicalize(s)) for s in resume_skills_clean}
 
-    job_skills_clean = job_skills or []
+    matched_skills: list[str] = []
+    missing_skills: list[str] = []
+    for skill in job_skills_clean:
+        canonical = canonicalize(skill)  # report the canonical label, e.g. "REST APIs"
+        if skill_key(canonical) in resume_keys:
+            matched_skills.append(canonical)
+        else:
+            missing_skills.append(canonical)
 
-    matched_skills = [
-        s for s in job_skills_clean
-        if normalize_skill(s) in resume_normalized
-    ]
-
-    missing_skills = [
-        s for s in job_skills_clean
-        if normalize_skill(s) not in resume_normalized
-    ]
+    logger.info("RESUME SKILLS (%d): %s", len(resume_skills_clean), resume_skills_clean)
+    logger.info("JOB SKILLS    (%d): %s", len(job_skills_clean), job_skills_clean)
 
     tfidf_score = _tfidf_cosine_score(resume_text, job_text)
     overlap_score = _skill_overlap_score(len(matched_skills), len(job_skills_clean))

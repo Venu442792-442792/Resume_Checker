@@ -12,7 +12,8 @@ from app.schemas.models import (
 from app.services.pdf_extractor import PdfExtractionError, extract_text_from_pdf
 from app.services.similarity_engine import compute_match
 from app.services.skill_extractor import skill_extractor
-    
+from app.services.skill_normalizer import split_skill_list
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -65,12 +66,31 @@ def match_resume_to_job(request: MatchRequest) -> MatchResponse:
     """
     Called by the Spring Boot backend when a candidate applies to a job.
     Computes the TF-IDF/cosine-based match score plus matched/missing skills.
+
+    The backend's skill lists are treated as hints, not gospel:
+      * entries like "Java, React, MySQL" (one comma-joined string) are split;
+      * resume skills are topped up from the resume text itself;
+      * if the job has no usable required-skills list, it is extracted from
+        the job description text.
     """
+    logger.info(
+        "MATCH REQUEST raw: resume_skills=%r job_skills=%r resume_text_len=%d job_text_len=%d",
+        request.resume_skills, request.job_skills, len(request.resume_text), len(request.job_text),
+    )
+
+    resume_skills = split_skill_list(request.resume_skills)
+    resume_skills += skill_extractor.extract(request.resume_text)
+
+    job_skills = split_skill_list(request.job_skills)
+    if not job_skills:
+        job_skills = skill_extractor.extract(request.job_text)
+        logger.info("No required skills supplied; extracted %d from job text: %s", len(job_skills), job_skills)
+
     score, matched, missing = compute_match(
         resume_text=request.resume_text,
-        resume_skills=request.resume_skills,
+        resume_skills=resume_skills,
         job_text=request.job_text,
-        job_skills=request.job_skills,
+        job_skills=job_skills,
     )
 
     return MatchResponse(match_score=score, matched_skills=matched, missing_skills=missing)
